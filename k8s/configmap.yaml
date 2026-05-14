@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: helep-config
+  namespace: helep
+  labels:
+    app: helep
+data:
+  # Kafka configuration
+  kafka_bootstrap: "helep-kafka-kafka-bootstrap.kafka.svc.cluster.local:9092"
+  
+  # Service ports
+  user_service_port: "8001"
+  sos_service_port: "8002"
+  dispatch_service_port: "8003"
+  notification_service_port: "8004"
+  analytics_service_port: "8005"
+  
+  # Dispatch service matcher strategy
+  matcher: "nearest"
+  
+  # Database paths
+  user_db_path: "/data/user.db"
+  sos_db_path: "/data/sos.db"
+  dispatch_db_path: "/data/dispatch.db"
+  notification_db_path: "/data/notification.db"
+  analytics_db_path: "/data/analytics.db"

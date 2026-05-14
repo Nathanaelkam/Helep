@@ -1,0 +1,200 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+      external_labels:
+        cluster: 'helep-cluster'
+        environment: 'production'
+
+    # Alertmanager configuration
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets:
+                - alertmanager-service:9093
+
+    # Load alert rules
+    rule_files:
+      - '/etc/prometheus/alert-rules.yml'
+
+    # Scrape configurations
+    scrape_configs:
+      # HELEP user-service
+      - job_name: 'user-service'
+        static_configs:
+          - targets: ['user-service.helep.svc.cluster.local:8001']
+            labels:
+              service: 'user-service'
+              app: 'helep'
+
+      # HELEP sos-service
+      - job_name: 'sos-service'
+        static_configs:
+          - targets: ['sos-service.helep.svc.cluster.local:8002']
+            labels:
+              service: 'sos-service'
+              app: 'helep'
+
+      # HELEP dispatch-service
+      - job_name: 'dispatch-service'
+        static_configs:
+          - targets: ['dispatch-service.helep.svc.cluster.local:8003']
+            labels:
+              service: 'dispatch-service'
+              app: 'helep'
+
+      # HELEP notification-service
+      - job_name: 'notification-service'
+        static_configs:
+          - targets: ['notification-service.helep.svc.cluster.local:8004']
+            labels:
+              service: 'notification-service'
+              app: 'helep'
+
+      # HELEP analytics-service
+      - job_name: 'analytics-service'
+        static_configs:
+          - targets: ['analytics-service.helep.svc.cluster.local:8005']
+            labels:
+              service: 'analytics-service'
+              app: 'helep'
+
+      # Prometheus itself
+      - job_name: 'prometheus'
+        static_configs:
+          - targets: ['localhost:9090']
+
+      # Kubernetes API server
+      - job_name: 'kubernetes-apiservers'
+        kubernetes_sd_configs:
+          - role: endpoints
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_namespace, __meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+            action: keep
+            regex: default;kubernetes;https
+
+      # Kubernetes nodes
+      - job_name: 'kubernetes-nodes'
+        kubernetes_sd_configs:
+          - role: node
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        relabel_configs:
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+
+      # Kubernetes pods
+      - job_name: 'kubernetes-pods'
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - helep
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: true
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+          - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+            action: replace
+            regex: ([^:]+)(?::\d+)?;(\d+)
+            replacement: $1:$2
+            target_label: __address__
+          - action: labelmap
+            regex: __meta_kubernetes_pod_label_(.+)
+          - source_labels: [__meta_kubernetes_namespace]
+            action: replace
+            target_label: kubernetes_namespace
+          - source_labels: [__meta_kubernetes_pod_name]
+            action: replace
+            target_label: kubernetes_pod_name
+
+  alert-rules.yml: |
+    groups:
+      - name: helep_alerts
+        interval: 30s
+        rules:
+          # Service Down Alert
+          - alert: ServiceDown
+            expr: up{job=~".*-service"} == 0
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Service {{ $labels.job }} is down"
+              description: "{{ $labels.job }} has been down for more than 5 minutes."
+
+          # High Error Rate
+          - alert: HighErrorRate
+            expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High error rate on {{ $labels.service }}"
+              description: "Error rate is {{ $value | humanizePercentage }} on {{ $labels.service }}"
+
+          # High Response Time
+          - alert: HighResponseTime
+            expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High response time on {{ $labels.service }}"
+              description: "95th percentile response time is {{ $value }}s on {{ $labels.service }}"
+
+          # High CPU Usage
+          - alert: HighCPUUsage
+            expr: rate(process_cpu_seconds_total[5m]) * 100 > 80
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High CPU usage on {{ $labels.service }}"
+              description: "CPU usage is {{ $value }}% on {{ $labels.service }}"
+
+          # High Memory Usage
+          - alert: HighMemoryUsage
+            expr: process_resident_memory_bytes / 1024 / 1024 > 400
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High memory usage on {{ $labels.service }}"
+              description: "Memory usage is {{ $value }}MB on {{ $labels.service }}"
+
+          # Pod Crash Loop
+          - alert: PodCrashLooping
+            expr: rate(kube_pod_container_status_restarts_total[15m]) > 0
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Pod {{ $labels.pod }} is crash looping"
+              description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} is restarting frequently"
+
+          # No SOS Triggers (Business Metric)
+          - alert: NoSOSTriggers
+            expr: increase(helep_sos_triggers_total[1h]) == 0
+            for: 2h
+            labels:
+              severity: info
+            annotations:
+              summary: "No SOS triggers in the last 2 hours"
+              description: "This might indicate a problem with the SOS service or no actual emergencies"

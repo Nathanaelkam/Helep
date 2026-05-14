@@ -1,0 +1,12 @@
+﻿# Default values for notification-service
+replicaCount: 2
+
+image:
+  repository: helep-notification-service
+  tag: latest
+
+service:
+  port: 8004
+  type: ClusterIP
+
+dbPath: "/data/notification-service.db"

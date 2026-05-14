@@ -1,0 +1,56 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: helep-ingress
+  namespace: helep
+  labels:
+    app: helep
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: helep.local
+    http:
+      paths:
+      # User Service
+      - path: /api/users(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: user-service
+            port:
+              number: 8001
+      # SOS Service
+      - path: /api/sos(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: sos-service
+            port:
+              number: 8002
+      # Dispatch Service
+      - path: /api/dispatch(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: dispatch-service
+            port:
+              number: 8003
+      # Notification Service
+      - path: /api/notifications(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: notification-service
+            port:
+              number: 8004
+      # Analytics Service
+      - path: /api/analytics(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: analytics-service
+            port:
+              number: 8005

@@ -1,0 +1,12 @@
+﻿# Default values for analytics-service
+replicaCount: 2
+
+image:
+  repository: helep-analytics-service
+  tag: latest
+
+service:
+  port: 8005
+  type: ClusterIP
+
+dbPath: "/data/analytics-service.db"

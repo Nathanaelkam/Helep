@@ -1,0 +1,147 @@
+# HELEP Demo - Simplified for Video Demo
+# No Kubernetes, No Jenkins, No Monitoring Stack
+
+version: '3.8'
+
+services:
+  # Kafka (single instance for demo)
+  zookeeper:
+    image: confluentinc/cp-zookeeper:latest
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:latest
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+
+  # User Service
+  user-service:
+    build: ./services/user-service
+    ports:
+      - "8001:8001"
+    environment:
+      PORT: 8001
+      KAFKA_BOOTSTRAP: kafka:9092
+      JWT_SECRET: "demo-secret-change-in-production"
+      DB_PATH: "/data/user.db"
+    volumes:
+      - user-data:/data
+    depends_on:
+      - kafka
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # SOS Service
+  sos-service:
+    build: ./services/sos-service
+    ports:
+      - "8002:8002"
+    environment:
+      PORT: 8002
+      KAFKA_BOOTSTRAP: kafka:9092
+      DB_PATH: "/data/sos.db"
+    volumes:
+      - sos-data:/data
+    depends_on:
+      - kafka
+      - user-service
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Dispatch Service
+  dispatch-service:
+    build: ./services/dispatch-service
+    ports:
+      - "8003:8003"
+    environment:
+      PORT: 8003
+      KAFKA_BOOTSTRAP: kafka:9092
+      MATCHER: "roundrobin"  # Demo all 3: nearest, credibility, roundrobin
+      DB_PATH: "/data/dispatch.db"
+    volumes:
+      - dispatch-data:/data
+    depends_on:
+      - kafka
+      - user-service
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Notification Service
+  notification-service:
+    build: ./services/notification-service
+    ports:
+      - "8004:8004"
+    environment:
+      PORT: 8004
+      KAFKA_BOOTSTRAP: kafka:9092
+      DB_PATH: "/data/notification.db"
+    volumes:
+      - notification-data:/data
+    depends_on:
+      - kafka
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Analytics Service
+  analytics-service:
+    build: ./services/analytics-service
+    ports:
+      - "8005:8005"
+    environment:
+      PORT: 8005
+      KAFKA_BOOTSTRAP: kafka:9092
+      DB_PATH: "/data/analytics.db"
+    volumes:
+      - analytics-data:/data
+    depends_on:
+      - kafka
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8005/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Simple Web UI for demo (optional)
+  demo-ui:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./demo-ui:/usr/share/nginx/html
+    depends_on:
+      - user-service
+      - sos-service
+      - dispatch-service
+
+volumes:
+  user-data:
+  sos-data:
+  dispatch-data:
+  notification-data:
+  analytics-data:

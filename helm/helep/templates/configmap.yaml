@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: helep-config
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: helep
+    helm.sh/chart: {{ include "helep.chart" . }}
+data:
+  kafka_bootstrap: {{ .Values.global.kafka.bootstrap | quote }}
+  user_service_port: {{ .Values.user-service.service.port | quote }}
+  sos_service_port: {{ .Values.sos-service.service.port | quote }}
+  dispatch_service_port: {{ .Values.dispatch-service.service.port | quote }}
+  notification_service_port: {{ .Values.notification-service.service.port | quote }}
+  analytics_service_port: {{ .Values.analytics-service.service.port | quote }}
+  matcher: {{ .Values.dispatch-service.matcher | quote }}

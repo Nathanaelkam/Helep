@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: helep
+  labels:
+    app: user-service
+    component: microservice
+    tier: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+        component: microservice
+        tier: backend
+    spec:
+      containers:
+      - name: user-service
+        image: helep-user-service:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8001
+          name: http
+          protocol: TCP
+        env:
+        - name: KAFKA_BOOTSTRAP
+          valueFrom:
+            configMapKeyRef:
+              name: helep-config
+              key: kafka_bootstrap
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: helep-secrets
+              key: jwt_secret
+        - name: DB_PATH
+          valueFrom:
+            configMapKeyRef:
+              name: helep-config
+              key: user_db_path
+        - name: SERVICE_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: helep-config
+              key: user_service_port
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8001
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 8001
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: user-service-pvc

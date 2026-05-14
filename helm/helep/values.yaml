@@ -1,0 +1,112 @@
+# Global configuration shared across all services
+global:
+  namespace: helep
+  imagePullPolicy: IfNotPresent
+  
+  # Kafka configuration
+  kafka:
+    bootstrap: "helep-kafka-kafka-bootstrap.kafka.svc.cluster.local:9092"
+  
+  # JWT secret for authentication
+  jwtSecret: "helep-production-secret-change-me-in-production"
+  
+  # Default resource limits
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  
+  # Default storage configuration
+  storage:
+    size: "1Gi"
+    storageClassName: "standard"
+  
+  # Default HPA configuration
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: nginx
+  host: helep.local
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+  tls: []
+  # tls:
+  #   - secretName: helep-tls
+  #     hosts:
+  #       - helep.local
+
+# NetworkPolicy
+networkPolicy:
+  enabled: true
+
+# User Service
+user-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: helep-user-service
+    tag: latest
+  service:
+    port: 8001
+    type: ClusterIP
+  dbPath: "/data/user.db"
+
+# SOS Service
+sos-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: helep-sos-service
+    tag: latest
+  service:
+    port: 8002
+    type: ClusterIP
+  dbPath: "/data/sos.db"
+
+# Dispatch Service
+dispatch-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: helep-dispatch-service
+    tag: latest
+  service:
+    port: 8003
+    type: ClusterIP
+  dbPath: "/data/dispatch.db"
+  matcher: "nearest"  # Options: nearest, credibility, roundrobin
+
+# Notification Service
+notification-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: helep-notification-service
+    tag: latest
+  service:
+    port: 8004
+    type: ClusterIP
+  dbPath: "/data/notification.db"
+
+# Analytics Service
+analytics-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: helep-analytics-service
+    tag: latest
+  service:
+    port: 8005
+    type: ClusterIP
+  dbPath: "/data/analytics.db"

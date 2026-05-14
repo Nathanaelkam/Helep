@@ -1,0 +1,25 @@
+# Default values for user-service
+# These can be overridden by parent chart
+
+replicaCount: 2
+
+image:
+  repository: helep-user-service
+  tag: latest
+
+service:
+  port: 8001
+  type: ClusterIP
+
+dbPath: "/data/user.db"
+
+# Global values are inherited from parent chart
+# global:
+#   namespace: helep
+#   imagePullPolicy: IfNotPresent
+#   kafka:
+#     bootstrap: "..."
+#   jwtSecret: "..."
+#   resources: {...}
+#   storage: {...}
+#   autoscaling: {...}

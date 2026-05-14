@@ -1,0 +1,68 @@
+🎉 HELEP has been successfully deployed!
+
+Release Name: {{ .Release.Name }}
+Namespace: {{ .Values.global.namespace }}
+
+📊 Deployed Services:
+{{- if .Values.user-service.enabled }}
+  ✅ user-service ({{ .Values.user-service.replicaCount }} replicas)
+{{- end }}
+{{- if .Values.sos-service.enabled }}
+  ✅ sos-service ({{ .Values.sos-service.replicaCount }} replicas)
+{{- end }}
+{{- if .Values.dispatch-service.enabled }}
+  ✅ dispatch-service ({{ .Values.dispatch-service.replicaCount }} replicas)
+{{- end }}
+{{- if .Values.notification-service.enabled }}
+  ✅ notification-service ({{ .Values.notification-service.replicaCount }} replicas)
+{{- end }}
+{{- if .Values.analytics-service.enabled }}
+  ✅ analytics-service ({{ .Values.analytics-service.replicaCount }} replicas)
+{{- end }}
+
+🌐 Ingress:
+{{- if .Values.ingress.enabled }}
+  Host: {{ .Values.ingress.host }}
+  
+  API Endpoints:
+    - http://{{ .Values.ingress.host }}/api/users/*
+    - http://{{ .Values.ingress.host }}/api/sos/*
+    - http://{{ .Values.ingress.host }}/api/dispatch/*
+    - http://{{ .Values.ingress.host }}/api/notifications/*
+    - http://{{ .Values.ingress.host }}/api/analytics/*
+{{- else }}
+  Ingress is disabled
+{{- end }}
+
+📋 Useful Commands:
+
+  # Check deployment status
+  kubectl get all -n {{ .Values.global.namespace }}
+
+  # Check pods
+  kubectl get pods -n {{ .Values.global.namespace }}
+
+  # Check services
+  kubectl get svc -n {{ .Values.global.namespace }}
+
+  # View logs
+  kubectl logs -f deployment/user-service -n {{ .Values.global.namespace }}
+
+  # Test health endpoint
+  curl http://{{ .Values.ingress.host }}/api/users/healthz
+
+🔧 Configuration:
+  - Kafka Bootstrap: {{ .Values.global.kafka.bootstrap }}
+  - Dispatch Matcher: {{ .Values.dispatch-service.matcher }}
+  - Autoscaling: {{ if .Values.global.autoscaling.enabled }}Enabled{{ else }}Disabled{{ end }}
+
+⚠️  IMPORTANT:
+  - Make sure Kafka cluster is running in 'kafka' namespace
+  - Update JWT secret in production: helm upgrade {{ .Release.Name }} --set global.jwtSecret=<your-secret>
+  - Add {{ .Values.ingress.host }} to your /etc/hosts file for local testing
+
+📚 Documentation:
+  - GitHub: https://github.com/MATRIX30/Helep
+  - Helm Chart: ./helm/helep/
+
+Happy deploying! 🚀

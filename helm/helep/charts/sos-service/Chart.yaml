@@ -1,0 +1,6 @@
+﻿apiVersion: v2
+name: sos-service
+description: HELEP SOS Service - Emergency Trigger and Management
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

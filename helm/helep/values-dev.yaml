@@ -1,0 +1,39 @@
+# Development environment overrides
+global:
+  imagePullPolicy: Always
+  jwtSecret: "dev-only-secret-not-for-production"
+  
+  resources:
+    requests:
+      memory: "64Mi"
+      cpu: "50m"
+    limits:
+      memory: "256Mi"
+      cpu: "250m"
+  
+  storage:
+    size: "500Mi"
+  
+  autoscaling:
+    enabled: false  # Disable autoscaling in dev
+
+# Single replica for all services in dev
+user-service:
+  replicaCount: 1
+
+sos-service:
+  replicaCount: 1
+
+dispatch-service:
+  replicaCount: 1
+  matcher: "roundrobin"  # Test round-robin in dev
+
+notification-service:
+  replicaCount: 1
+
+analytics-service:
+  replicaCount: 1
+
+# Dev ingress
+ingress:
+  host: helep-dev.local

@@ -1,0 +1,15 @@
+﻿apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "dispatch-service.fullname" . }}-pvc
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "dispatch-service.labels" . | nindent 4 }}
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.global.storage.size }}
+  storageClassName: {{ .Values.global.storage.storageClassName }}
+

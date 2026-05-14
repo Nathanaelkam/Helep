@@ -1,0 +1,12 @@
+﻿# Default values for sos-service
+replicaCount: 2
+
+image:
+  repository: helep-sos-service
+  tag: latest
+
+service:
+  port: 8002
+  type: ClusterIP
+
+dbPath: "/data/sos-service.db"

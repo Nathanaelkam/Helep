@@ -1,0 +1,12 @@
+﻿# Default values for dispatch-service
+replicaCount: 2
+
+image:
+  repository: helep-dispatch-service
+  tag: latest
+
+service:
+  port: 8003
+  type: ClusterIP
+
+dbPath: "/data/dispatch-service.db"

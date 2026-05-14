@@ -1,0 +1,59 @@
+{{- if .Values.ingress.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: helep-ingress
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: helep
+    helm.sh/chart: {{ include "helep.chart" . }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    {{- toYaml .Values.ingress.tls | nindent 4 }}
+  {{- end }}
+  rules:
+  - host: {{ .Values.ingress.host }}
+    http:
+      paths:
+      - path: /api/users(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: user-service
+            port:
+              number: {{ .Values.user-service.service.port }}
+      - path: /api/sos(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: sos-service
+            port:
+              number: {{ .Values.sos-service.service.port }}
+      - path: /api/dispatch(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: dispatch-service
+            port:
+              number: {{ .Values.dispatch-service.service.port }}
+      - path: /api/notifications(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: notification-service
+            port:
+              number: {{ .Values.notification-service.service.port }}
+      - path: /api/analytics(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: analytics-service
+            port:
+              number: {{ .Values.analytics-service.service.port }}
+{{- end }}
